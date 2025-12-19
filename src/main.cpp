@@ -13,6 +13,9 @@ constexpr auto NODES_OUTPUT_FILE_NAME = std::to_array("./output/nodes.txt");
 constexpr auto FINITE_ELEMENTS_OUTPUT_FILE_NAME =
     std::to_array("./output/finite_elements.txt");
 
+constexpr auto FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME =
+    std::to_array("./output/first_boundary_conditions.txt");
+
 struct Point {
     double x;
     double y;
@@ -21,20 +24,37 @@ struct Point {
 
 class FEM {
    public:
-    std::vector<double> grid_x = {0, 0.5, 1};
-    std::vector<double> grid_y = {0, 0.5, 1};
-    std::vector<double> grid_z = {0, 1, 1.5, 2};
+    std::vector<double> grid_x;
+    std::vector<double> grid_y;
+    std::vector<double> grid_z;
 
     std::vector<Point> nodes;
 
     std::vector<std::vector<int>> finite_elements;
 
-    void printNodesInfoToFile(const char* file_name);
-    void printFiniteElementsInfoToFile(const char* file_name);
+    std::vector<std::pair<int, double>> first_boundary_condition_nodes;
 
+    static double calculateU(Point point);
+
+    void generateGrid();
     void generateNodes();
     void generateFiniteElements();
+    void generateBoundaryConditions();
+
+    void printNodesInfoToFile(const char* file_name);
+    void printFiniteElementsInfoToFile(const char* file_name);
+    void printBoundaryConditionsInfoToFile(const char* file_name);
 };
+
+double FEM::calculateU(Point point) {
+    return 1 + (point.x * 0);
+}
+
+void FEM::generateGrid() {
+    grid_x = {0, 0.5, 1};
+    grid_y = {0, 0.5, 1};
+    grid_z = {0, 1, 1.5, 2};
+}
 
 void FEM::generateNodes() {
     nodes.push_back({grid_x[0], grid_y[0], grid_z[0]});
@@ -79,6 +99,17 @@ void FEM::generateFiniteElements() {
     // Верхняя грань
     finite_elements.push_back({9, 10, 12, 8});
     finite_elements.push_back({9, 12, 11, 8});
+}
+
+void FEM::generateBoundaryConditions() {
+    const std::vector<int> boundary_vertex_indexes = {0, 1, 2, 3,  4,  5,
+                                                      6, 7, 9, 10, 11, 12};
+
+#pragma unroll 4
+    for (const auto index : boundary_vertex_indexes) {
+        const double boundary_value = calculateU(nodes[index]);
+        first_boundary_condition_nodes.emplace_back(index, boundary_value);
+    }
 }
 
 void FEM::printNodesInfoToFile(const char* file_name) {
@@ -179,12 +210,39 @@ void FEM::printFiniteElementsInfoToFile(const char* file_name) {
     finite_elements_output_file.close();
 }
 
+void FEM::printBoundaryConditionsInfoToFile(const char* file_name) {
+    std::ofstream first_boundary_conditions_output_file(file_name);
+
+    first_boundary_conditions_output_file << std::fixed << std::setprecision(3);
+    first_boundary_conditions_output_file << "#" << std::setw(35)
+                                          << "First Boundary Conditions list\n";
+    first_boundary_conditions_output_file
+        << "# -------------------------------------------------\n";
+    first_boundary_conditions_output_file << "# ID" << std::setw(12) << "value"
+                                          << '\n';
+    first_boundary_conditions_output_file
+        << "# -------------------------------------------------\n";
+
+#pragma unroll 4
+    for (const auto boundary : first_boundary_condition_nodes) {
+        first_boundary_conditions_output_file << std::setw(4) << boundary.first
+                                              << std::setw(12)
+                                              << boundary.second << '\n';
+    }
+
+    first_boundary_conditions_output_file.close();
+}
+
 int main() {
     FEM fem;
 
+    fem.generateGrid();
     fem.generateNodes();
     fem.generateFiniteElements();
+    fem.generateBoundaryConditions();
 
     fem.printNodesInfoToFile(NODES_OUTPUT_FILE_NAME.data());
     fem.printFiniteElementsInfoToFile(FINITE_ELEMENTS_OUTPUT_FILE_NAME.data());
+    fem.printBoundaryConditionsInfoToFile(
+        FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME.data());
 }
