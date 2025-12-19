@@ -22,4 +22,6 @@ int main() {
     fem.printFiniteElementsInfoToFile(FINITE_ELEMENTS_OUTPUT_FILE_NAME.data());
     fem.printBoundaryConditionsInfoToFile(
         FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME.data());
+
+    fem.generatePortrait();
 }

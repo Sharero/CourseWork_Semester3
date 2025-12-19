@@ -10,4 +10,6 @@ add_executable(
     my_app
     src/main.cpp
     src/fem.cpp
+    src/msg.cpp
+    src/slae.cpp
 )
