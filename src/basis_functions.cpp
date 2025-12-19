@@ -1,5 +1,69 @@
 #include "../include/basis_functions.h"
 
+#include <cstdlib>
+#include <vector>
+
+void BasisFunctions::calculateInvertedMatrix(
+    const std::vector<std::vector<double>>& a,
+    std::vector<std::vector<double>>& inverted_a) {
+    const std::size_t n = a.size();
+
+    std::vector<std::vector<double>> extended_a(
+        n, std::vector<double>(2 * n, 0.0));
+
+    for (std::size_t i = 0; i < n; i++) {
+#pragma unroll 4
+        for (std::size_t j = 0; j < n; j++) {
+            extended_a[i][j] = a[i][j];
+        }
+
+        extended_a[i][n + i] = 1.0;
+    }
+
+    for (std::size_t col = 0; col < n; col++) {
+        std::size_t pivot = col;
+        double max_val = std::abs(extended_a[col][col]);
+
+#pragma unroll 4
+        for (std::size_t row = col + 1; row < n; row++) {
+            double val = std::abs(extended_a[row][col]);
+            if (val > max_val) {
+                max_val = val;
+                pivot = row;
+            }
+        }
+
+        if (pivot != col) {
+            std::swap(extended_a[pivot], extended_a[col]);
+        }
+
+        const double diag = extended_a[col][col];
+#pragma unroll 4
+        for (std::size_t j = 0; j < 2 * n; j++) {
+            extended_a[col][j] /= diag;
+        }
+
+        for (std::size_t row = 0; row < n; row++) {
+            if (row == col) {
+                continue;
+            }
+
+            const double factor = extended_a[row][col];
+#pragma unroll 4
+            for (std::size_t j = 0; j < 2 * n; j++) {
+                extended_a[row][j] -= factor * extended_a[col][j];
+            }
+        }
+    }
+
+    for (std::size_t i = 0; i < n; i++) {
+#pragma unroll 4
+        for (std::size_t j = 0; j < n; j++) {
+            inverted_a[i][j] = extended_a[i][n + j];
+        }
+    }
+}
+
 void BasisFunctions::calculateLocalCoordinates(
     Point physical_point, Point node_0, Point node_1, Point node_2,
     Point node_3, Point vertex, double& ksi_parameter, double& eta_parameter,
@@ -141,16 +205,23 @@ double BasisFunctions::getLinearBasisFunctionForPyramide(
 double BasisFunctions::getLinearBasisFunctionForTetrahedron(
     int basis_function_index, const std::vector<Point>& nodes, Point point,
     const std::vector<int>& node_indexes) {
-    switch (basis_function_index) {
-        case 0:
-            return 0.0;
-        case 1:
-            return 0.0;
-        case 2:
-            return 0.0;
-        case 3:
-            return 0.0;
-        default:
-            return 0.0;
+    std::vector<std::vector<double>> d(4, std::vector<double>(4));
+
+#pragma unroll 4
+    for (int j = 0; j < 4; j++) {
+        const Point& v = nodes[node_indexes[j]];
+        d[0][j] = 1.0;
+        d[1][j] = v.x;
+        d[2][j] = v.y;
+        d[3][j] = v.z;
     }
+
+    std::vector<std::vector<double>> inverted_d(4, std::vector<double>(4));
+
+    calculateInvertedMatrix(d, inverted_d);
+
+    return inverted_d[basis_function_index][0] +
+           (inverted_d[basis_function_index][1] * point.x) +
+           (inverted_d[basis_function_index][2] * point.y) +
+           (inverted_d[basis_function_index][3] * point.z);
 }

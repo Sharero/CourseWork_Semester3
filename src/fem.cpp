@@ -442,7 +442,17 @@ void FEM::printBasisFunctionsDeltaPropertyToFile(const char* file_name) {
             delta_property_output_file
                 << std::setw(ID_WIDTH) << index << std::setw(VALUE_WIDTH) << p.x
                 << std::setw(VALUE_WIDTH) << p.y << std::setw(VALUE_WIDTH)
-                << p.z << '\n';
+                << p.z;
+
+#pragma unroll 4
+            for (int k = 0; k < 4; ++k) {
+                delta_property_output_file
+                    << std::setw(value_width)
+                    << BasisFunctions::getLinearBasisFunctionForTetrahedron(
+                           k, nodes, p, finite_elements[i]);
+            }
+
+            delta_property_output_file << '\n';
         }
     }
 

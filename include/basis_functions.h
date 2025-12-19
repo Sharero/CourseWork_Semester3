@@ -5,6 +5,10 @@
 
 class BasisFunctions {
    public:
+    static void calculateInvertedMatrix(
+        const std::vector<std::vector<double>>& a,
+        std::vector<std::vector<double>>& inverted_a);
+
     static void calculateLocalCoordinates(Point physical_point, Point node_0,
                                           Point node_1, Point node_2,
                                           Point node_3, Point vertex,
