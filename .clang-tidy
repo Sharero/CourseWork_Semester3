@@ -10,6 +10,8 @@ Checks: >
   -altera-id-dependent-backward-branch,
   -fuchsia-default-arguments-calls,
   -readability-identifier-length,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers,
   readability-identifier-naming
 CheckOptions:
   - key: readability-identifier-naming.VariableCase
