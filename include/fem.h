@@ -23,6 +23,11 @@ class FEM {
 
     std::vector<std::pair<int, double>> first_boundary_condition_nodes;
 
+    std::vector<std::vector<double>> mass_matrix_local;
+    std::vector<std::vector<double>> stiffness_matrix_local;
+
+    std::vector<double> right_part_local;
+
     SLAE slae;
 
     std::size_t nodes_count{0};
@@ -39,12 +44,14 @@ class FEM {
     void generateBoundaryConditions();
 
     void generatePortrait();
+    void calculateLocalComponents(int index_of_finite_element);
 
     void printNodesInfoToFile(const char* file_name);
     void printFiniteElementsInfoToFile(const char* file_name);
     void printBoundaryConditionsInfoToFile(const char* file_name);
     static void printConnectionsInfoToFile(
         const char* file_name, const std::vector<std::set<int>>& connections);
+    void printBasisFunctionsDeltaPropertyToFile(const char* file_name);
 };
 
 #endif

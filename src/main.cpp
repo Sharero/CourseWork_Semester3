@@ -10,6 +10,9 @@ constexpr auto FINITE_ELEMENTS_OUTPUT_FILE_NAME =
 constexpr auto FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME =
     std::to_array("./output/first_boundary_conditions.txt");
 
+constexpr auto DELTA_PROPERTY_OUTPUT_FILE_NAME =
+    std::to_array("./output/delta_property.txt");
+
 int main() {
     FEM fem;
 
@@ -24,4 +27,7 @@ int main() {
         FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME.data());
 
     fem.generatePortrait();
+
+    fem.printBasisFunctionsDeltaPropertyToFile(
+        DELTA_PROPERTY_OUTPUT_FILE_NAME.data());
 }

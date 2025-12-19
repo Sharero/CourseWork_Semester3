@@ -12,4 +12,5 @@ add_executable(
     src/fem.cpp
     src/msg.cpp
     src/slae.cpp
+    src/basis_functions.cpp
 )
