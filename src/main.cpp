@@ -13,6 +13,9 @@ constexpr auto FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME =
 constexpr auto DELTA_PROPERTY_OUTPUT_FILE_NAME =
     std::to_array("./output/delta_property.txt");
 
+constexpr auto LOCAL_MATRICES_OUTPUT_FILE_NAME =
+    std::to_array("./output/local_matrices.txt");
+
 int main() {
     FEM fem;
 
@@ -27,6 +30,9 @@ int main() {
         FIRST_BOUNDARY_CONDITIONS_OUTPUT_FILE_NAME.data());
 
     fem.generatePortrait();
+
+    FEM::resetLocalMatricesOutputFile(LOCAL_MATRICES_OUTPUT_FILE_NAME.data());
+    fem.calculateLocalComponents(0);
 
     fem.printBasisFunctionsDeltaPropertyToFile(
         DELTA_PROPERTY_OUTPUT_FILE_NAME.data());

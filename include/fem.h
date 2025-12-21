@@ -1,9 +1,13 @@
 #ifndef FEM_H
 #define FEM_H
 
+#include <cstdint>
+#include <string>
 #include <vector>
 
 #include "../include/slae.h"
+
+enum class ELEMENT_TYPE : std::uint8_t { Cube, Pyramide, Tetrahedron };
 
 struct Point {
     double x;
@@ -38,13 +42,32 @@ class FEM {
 
     static double calculateU(Point point);
 
+    static int calculateEta(int i);
+    static int calculateNu(int i);
+    static int calculateGamma(int i);
+
     void generateGrid();
     void generateNodes();
     void generateFiniteElements();
     void generateBoundaryConditions();
 
+    void calculateLocalMatrices(ELEMENT_TYPE element_type,
+                                int index_of_finite_element);
+    void calculateLocalMatricesForCube(int index_of_finite_element);
+    void calculateLocalMatricesForPyramide(int index_of_finite_element);
+    void calculateLocalMatricesForTetrahedron(int index_of_finite_element);
+
+    void calculateLocalRightPartVector(ELEMENT_TYPE element_type,
+                                       int index_of_finite_element);
+    void calculateLocalRightPartVectorForCube(int index_of_finite_element);
+    void calculateLocalRightPartVectorForPyramide(int index_of_finite_element);
+    void calculateLocalRightPartVectorForTetrahedron(
+        int index_of_finite_element);
+
     void generatePortrait();
     void calculateLocalComponents(int index_of_finite_element);
+
+    static void resetLocalMatricesOutputFile(const char* file_name);
 
     void printNodesInfoToFile(const char* file_name);
     void printFiniteElementsInfoToFile(const char* file_name);
@@ -52,6 +75,8 @@ class FEM {
     static void printConnectionsInfoToFile(
         const char* file_name, const std::vector<std::set<int>>& connections);
     void printBasisFunctionsDeltaPropertyToFile(const char* file_name);
+    void printLocalMatricesInfoToFile(const char* file_name,
+                                      const std::string& element_name);
 };
 
 #endif

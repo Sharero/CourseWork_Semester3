@@ -18,6 +18,21 @@ constexpr int CONNECTION_LINE_WIDTH = 50;
 constexpr auto CONNECTIONS_OUTPUT_FILE_NAME =
     std::to_array("./output/connections.txt");
 
+constexpr auto LOCAL_MATRICES_OUTPUT_FILE_NAME =
+    std::to_array("./output/local_matrices.txt");
+
+int FEM::calculateEta(int i) {
+    return ((i - 1) % 2);
+}
+
+int FEM::calculateNu(int i) {
+    return (((i - 1) / 2) % 2);
+}
+
+int FEM::calculateGamma(int i) {
+    return ((i - 1) / 4);
+}
+
 double FEM::calculateU(Point point) {
     return 1 + (point.x * 0);
 }
@@ -120,7 +135,39 @@ void FEM::generatePortrait() {
     slae.setIndexArrays(connections);
 }
 
-void FEM::calculateLocalComponents(int index_of_finite_element) {
+void FEM::calculateLocalMatrices(ELEMENT_TYPE element_type,
+                                 int index_of_finite_element) {
+    switch (element_type) {
+        case ELEMENT_TYPE::Cube:
+            calculateLocalMatricesForCube(index_of_finite_element);
+        case ELEMENT_TYPE::Pyramide:
+            calculateLocalMatricesForPyramide(index_of_finite_element);
+        case ELEMENT_TYPE::Tetrahedron:
+            calculateLocalMatricesForTetrahedron(index_of_finite_element);
+        default:
+            return;
+    }
+}
+
+void FEM::calculateLocalRightPartVector(ELEMENT_TYPE element_type,
+                                        int index_of_finite_element) {
+    switch (element_type) {
+        case ELEMENT_TYPE::Cube:
+            calculateLocalRightPartVectorForCube(index_of_finite_element);
+        case ELEMENT_TYPE::Pyramide:
+            calculateLocalRightPartVectorForPyramide(index_of_finite_element);
+        case ELEMENT_TYPE::Tetrahedron:
+            calculateLocalRightPartVectorForTetrahedron(
+                index_of_finite_element);
+        default:
+            return;
+    }
+}
+
+void FEM::calculateLocalMatricesForCube(int index_of_finite_element) {
+    const auto finite_elemnt_indecies =
+        finite_elements[index_of_finite_element];
+
     const std::size_t number_of_finite_element_vertices =
         finite_elements[index_of_finite_element].size();
 
@@ -132,23 +179,116 @@ void FEM::calculateLocalComponents(int index_of_finite_element) {
         number_of_finite_element_vertices,
         std::vector<double>(number_of_finite_element_vertices));
 
-    right_part_local.resize(number_of_finite_element_vertices);
+    double h_x =
+        nodes[finite_elemnt_indecies[1]].x - nodes[finite_elemnt_indecies[0]].x;
+    double h_y =
+        nodes[finite_elemnt_indecies[2]].y - nodes[finite_elemnt_indecies[0]].y;
+    double h_z =
+        nodes[finite_elemnt_indecies[4]].z - nodes[finite_elemnt_indecies[0]].z;
+
+    double m_1_coefficient = 1.0 / 6.0;
+    double g_x_coefficient = 1.0 / h_x;
+    double g_y_coefficient = 1.0 / h_y;
+    double g_z_coefficient = 1.0 / h_z;
+
+    std::vector<std::vector<double>> g_1 = {{1.0, -1.0}, {-1.0, 1.0}};
+
+    std::vector<std::vector<double>> m_1 = {
+        {2.0 * m_1_coefficient, 1.0 * m_1_coefficient},
+        {1.0 * m_1_coefficient, 2.0 * m_1_coefficient}};
+
+    std::vector<std::vector<double>> g_x = {
+        {g_1[0][0] * g_x_coefficient, g_1[0][1] * g_x_coefficient},
+        {g_1[1][0] * g_x_coefficient, g_1[1][1] * g_x_coefficient}};
+
+    std::vector<std::vector<double>> g_y = {
+        {g_1[0][0] * g_y_coefficient, g_1[0][1] * g_y_coefficient},
+        {g_1[1][0] * g_y_coefficient, g_1[1][1] * g_y_coefficient}};
+
+    std::vector<std::vector<double>> g_z = {
+        {g_1[0][0] * g_z_coefficient, g_1[0][1] * g_z_coefficient},
+        {g_1[1][0] * g_z_coefficient, g_1[1][1] * g_z_coefficient}};
+
+    std::vector<std::vector<double>> m_x = {{m_1[0][0] * h_x, m_1[0][1] * h_x},
+                                            {m_1[1][0] * h_x, m_1[1][1] * h_x}};
+
+    std::vector<std::vector<double>> m_y = {{m_1[0][0] * h_y, m_1[0][1] * h_y},
+                                            {m_1[1][0] * h_y, m_1[1][1] * h_y}};
+
+    std::vector<std::vector<double>> m_z = {{m_1[0][0] * h_z, m_1[0][1] * h_z},
+                                            {m_1[1][0] * h_z, m_1[1][1] * h_z}};
 
     for (int i = 0; i < number_of_finite_element_vertices; i++) {
 #pragma unroll 4
-        for (int j = i; j < number_of_finite_element_vertices; j++) {
-            // stiffness_matrix_local[i][j] =
-            //     lambda * Integrator::integrateForStiffnessMatrix(
-            //                  nodes, finite_elements,
-            //                  std::make_tuple(index_of_finite_element, i, j));
+        for (int j = 0; j < number_of_finite_element_vertices; j++) {
+            stiffness_matrix_local[i][j] =
+                lambda *
+                (g_x[calculateEta(i + 1)][calculateEta(j + 1)] *
+                     m_y[calculateNu(i + 1)][calculateNu(j + 1)] *
+                     m_z[calculateGamma(i + 1)][calculateGamma(j + 1)] +
+                 m_x[calculateEta(i + 1)][calculateEta(j + 1)] *
+                     g_y[calculateNu(i + 1)][calculateNu(j + 1)] *
+                     m_z[calculateGamma(i + 1)][calculateGamma(j + 1)] +
+                 m_x[calculateEta(i + 1)][calculateEta(j + 1)] *
+                     m_y[calculateNu(i + 1)][calculateNu(j + 1)] *
+                     g_z[calculateGamma(i + 1)][calculateGamma(j + 1)]);
 
-            // mass_matrix_local[i][j] =
-            //     gamma * Integrator::integrateForMassMatrix(
-            //                 nodes, finite_elements,
-            //                 std::make_tuple(index_of_finite_element, i, j));
+            mass_matrix_local[i][j] =
+                gamma * m_x[calculateEta(i + 1)][calculateEta(j + 1)] *
+                m_y[calculateNu(i + 1)][calculateNu(j + 1)] *
+                m_z[calculateGamma(i + 1)][calculateGamma(j + 1)];
+        }
+    }
+}
 
-            stiffness_matrix_local[j][i] = stiffness_matrix_local[i][j];
-            mass_matrix_local[j][i] = mass_matrix_local[i][j];
+void FEM::calculateLocalMatricesForPyramide(int index_of_finite_element) {}
+
+void FEM::calculateLocalMatricesForTetrahedron(int index_of_finite_element) {}
+
+void FEM::calculateLocalRightPartVectorForCube(int index_of_finite_element) {
+    const auto finite_element_indecies =
+        finite_elements[index_of_finite_element];
+
+    const std::size_t number_of_finite_element_vertices =
+        finite_elements[index_of_finite_element].size();
+
+    std::vector<std::vector<double>> mass_matrix_local_temp;
+
+    mass_matrix_local_temp.resize(
+        number_of_finite_element_vertices,
+        std::vector<double>(number_of_finite_element_vertices));
+
+    right_part_local.resize(number_of_finite_element_vertices);
+
+    double h_x = nodes[finite_element_indecies[1]].x -
+                 nodes[finite_element_indecies[0]].x;
+    double h_y = nodes[finite_element_indecies[2]].y -
+                 nodes[finite_element_indecies[0]].y;
+    double h_z = nodes[finite_element_indecies[4]].z -
+                 nodes[finite_element_indecies[0]].z;
+
+    double m_1_coefficient = 1.0 / 6.0;
+
+    std::vector<std::vector<double>> m_1 = {
+        {2.0 * m_1_coefficient, 1.0 * m_1_coefficient},
+        {1.0 * m_1_coefficient, 2.0 * m_1_coefficient}};
+
+    std::vector<std::vector<double>> m_x = {{m_1[0][0] * h_x, m_1[0][1] * h_x},
+                                            {m_1[1][0] * h_x, m_1[1][1] * h_x}};
+
+    std::vector<std::vector<double>> m_y = {{m_1[0][0] * h_y, m_1[0][1] * h_y},
+                                            {m_1[1][0] * h_y, m_1[1][1] * h_y}};
+
+    std::vector<std::vector<double>> m_z = {{m_1[0][0] * h_z, m_1[0][1] * h_z},
+                                            {m_1[1][0] * h_z, m_1[1][1] * h_z}};
+
+    for (int i = 0; i < number_of_finite_element_vertices; i++) {
+#pragma unroll 4
+        for (int j = 0; j < number_of_finite_element_vertices; j++) {
+            mass_matrix_local_temp[i][j] =
+                m_x[calculateEta(i + 1)][calculateEta(j + 1)] *
+                m_y[calculateNu(i + 1)][calculateNu(j + 1)] *
+                m_z[calculateGamma(i + 1)][calculateGamma(j + 1)];
         }
     }
 
@@ -157,12 +297,44 @@ void FEM::calculateLocalComponents(int index_of_finite_element) {
         right_part_local[i] = 0.0;
     }
 
-    // #pragma unroll 4
-    //     for (int i = 0; i < number_of_finite_element_vertices; i++) {
-    //         right_part_local[i] = Integrator::integrateForRightPartVector(
-    //             nodes, finite_elements,
-    //             std::make_tuple(index_of_finite_element, i));
-    //     }
+    for (int i = 0; i < number_of_finite_element_vertices; i++) {
+#pragma unroll 4
+        for (int j = 0; j < number_of_finite_element_vertices; j++) {
+            right_part_local[i] +=
+                calculateU(nodes[finite_element_indecies[i]]) *
+                mass_matrix_local_temp[i][j];
+        }
+    }
+}
+
+void FEM::calculateLocalRightPartVectorForPyramide(
+    int index_of_finite_element) {}
+
+void FEM::calculateLocalRightPartVectorForTetrahedron(
+    int index_of_finite_element) {}
+
+void FEM::calculateLocalComponents(int index_of_finite_element) {
+    if (index_of_finite_element == 0) {
+        calculateLocalMatrices(ELEMENT_TYPE::Cube, index_of_finite_element);
+        calculateLocalRightPartVector(ELEMENT_TYPE::Cube,
+                                      index_of_finite_element);
+        printLocalMatricesInfoToFile(LOCAL_MATRICES_OUTPUT_FILE_NAME.data(),
+                                     "Cube");
+    } else if (index_of_finite_element == 1) {
+        calculateLocalMatrices(ELEMENT_TYPE::Pyramide, index_of_finite_element);
+        calculateLocalRightPartVector(ELEMENT_TYPE::Pyramide,
+                                      index_of_finite_element);
+        printLocalMatricesInfoToFile(LOCAL_MATRICES_OUTPUT_FILE_NAME.data(),
+                                     "Pyramide");
+    } else {
+        calculateLocalMatrices(ELEMENT_TYPE::Tetrahedron,
+                               index_of_finite_element);
+        calculateLocalRightPartVector(ELEMENT_TYPE::Tetrahedron,
+                                      index_of_finite_element);
+        printLocalMatricesInfoToFile(
+            LOCAL_MATRICES_OUTPUT_FILE_NAME.data(),
+            "Tetrahedron " + std::to_string(index_of_finite_element - 1));
+    }
 }
 
 void FEM::printNodesInfoToFile(const char* file_name) {
@@ -457,4 +629,105 @@ void FEM::printBasisFunctionsDeltaPropertyToFile(const char* file_name) {
     }
 
     delta_property_output_file.close();
+}
+
+void FEM::resetLocalMatricesOutputFile(const char* file_name) {
+    std::ofstream out(file_name, std::ios::trunc);
+}
+
+void FEM::printLocalMatricesInfoToFile(const char* file_name,
+                                       const std::string& element_name) {
+    std::ofstream local_matrices_output_file(file_name, std::ios::app);
+
+    local_matrices_output_file << std::fixed << std::setprecision(3);
+
+    constexpr int idx_width = 6;
+    constexpr int value_width = 12;
+
+    const std::size_t n = stiffness_matrix_local.size();
+
+    auto print_separator = [&](std::size_t width) {
+        local_matrices_output_file << "# " << std::string(width, '-') << '\n';
+    };
+
+    local_matrices_output_file << '\n';
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "# Element type: " << element_name << '\n';
+    local_matrices_output_file << "# Matrix size : " << n << " x " << n << '\n';
+
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "# Local Stiffness Matrix\n";
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "#" << std::setw(idx_width) << "i\\j";
+
+#pragma unroll 4
+    for (std::size_t j = 0; j < n; ++j) {
+        local_matrices_output_file << std::setw(value_width) << j;
+    }
+
+    local_matrices_output_file << '\n';
+
+    print_separator(idx_width + (n * value_width));
+
+    for (std::size_t i = 0; i < n; ++i) {
+        local_matrices_output_file << std::setw(idx_width) << i;
+
+#pragma unroll 4
+        for (std::size_t j = 0; j < n; ++j) {
+            local_matrices_output_file << std::setw(value_width)
+                                       << stiffness_matrix_local[i][j];
+        }
+        local_matrices_output_file << '\n';
+    }
+
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "# Local Mass Matrix\n";
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "#" << std::setw(idx_width) << "i\\j";
+
+#pragma unroll 4
+    for (std::size_t j = 0; j < n; ++j) {
+        local_matrices_output_file << std::setw(value_width) << j;
+    }
+
+    local_matrices_output_file << '\n';
+
+    print_separator(idx_width + (n * value_width));
+
+    for (std::size_t i = 0; i < n; ++i) {
+        local_matrices_output_file << std::setw(idx_width) << i;
+#pragma unroll 4
+        for (std::size_t j = 0; j < n; ++j) {
+            local_matrices_output_file << std::setw(value_width)
+                                       << mass_matrix_local[i][j];
+        }
+        local_matrices_output_file << '\n';
+    }
+
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "# Local Right Part Vector\n";
+    print_separator(idx_width + (n * value_width));
+
+    local_matrices_output_file << "#";
+
+#pragma unroll 4
+    for (std::size_t j = 0; j < n; ++j) {
+        local_matrices_output_file << std::setw(value_width) << j;
+    }
+
+    local_matrices_output_file << '\n';
+
+    print_separator(idx_width + (n * value_width));
+
+#pragma unroll 4
+    for (std::size_t j = 0; j < n; ++j) {
+        local_matrices_output_file << std::setw(value_width)
+                                   << right_part_local[j];
+    }
 }
