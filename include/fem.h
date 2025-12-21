@@ -41,6 +41,7 @@ class FEM {
     double gamma{1.0};
 
     static double calculateU(Point point);
+    static double calculateF(Point point);
 
     static int calculateEta(int i);
     static int calculateNu(int i);
@@ -67,7 +68,17 @@ class FEM {
     void generatePortrait();
     void calculateLocalComponents(int index_of_finite_element);
 
+    void assemblyGlobalComponents();
+
+    void solveFEM();
+
     static void resetLocalMatricesOutputFile(const char* file_name);
+
+    void testLocalMassMatrixForCube(int index_of_finite_element);
+    void testLocalStiffnessMatrixForCube(int index_of_finite_element);
+
+    void testLocalMassMatrixForTetrahedron(int index_of_finite_element);
+    void testLocalStiffnessMatrixForTetrahedron(int index_of_finite_element);
 
     void printNodesInfoToFile(const char* file_name);
     void printFiniteElementsInfoToFile(const char* file_name);
@@ -77,6 +88,13 @@ class FEM {
     void printBasisFunctionsDeltaPropertyToFile(const char* file_name);
     void printLocalMatricesInfoToFile(const char* file_name,
                                       const std::string& element_name);
+    void printResultInfoToFile(const char* file_name,
+                               const std::vector<Point>& evaluation_points);
+
+    static bool isMatrixSymmetric(
+        const std::vector<std::vector<double>>& matrix, double tol);
+    void testLocalComponents(const std::string& finite_element_name,
+                             int finite_element_index) const;
 };
 
 #endif

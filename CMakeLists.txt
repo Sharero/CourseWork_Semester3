@@ -13,4 +13,5 @@ add_executable(
     src/msg.cpp
     src/slae.cpp
     src/basis_functions.cpp
+    src/integrator.cpp
 )

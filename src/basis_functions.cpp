@@ -1,7 +1,103 @@
 #include "../include/basis_functions.h"
 
+#include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <vector>
+
+void BasisFunctions::multiplyMatrixByVector(
+    const std::vector<std::vector<double>>& matrix,
+    const std::vector<double>& x, std::vector<double>& result) {
+    std::size_t n = matrix.size();
+
+    for (int i = 0; i < n; ++i) {
+#pragma unroll 4
+        for (int j = 0; j < n; ++j) {
+            result[i] += matrix[i][j] * x[j];
+        }
+    }
+}
+
+double BasisFunctions::calculateDeterminant(
+    std::vector<std::vector<double>> matrix) {
+    const std::size_t n = matrix.size();
+    double det_sign = 1.0;
+    const double eps = 1e-18;
+
+    for (std::size_t col = 0; col < n; ++col) {
+        std::size_t pivot = col;
+        double max_val = std::abs(matrix[col][col]);
+
+#pragma unroll 4
+        for (std::size_t row = col + 1; row < n; ++row) {
+            double val = std::abs(matrix[row][col]);
+            if (val > max_val) {
+                max_val = val;
+                pivot = row;
+            }
+        }
+
+        if (pivot != col) {
+            std::swap(matrix[pivot], matrix[col]);
+            det_sign = -det_sign;
+        }
+
+        double diag = matrix[col][col];
+        for (std::size_t row = col + 1; row < n; ++row) {
+            double factor = matrix[row][col] / diag;
+#pragma unroll 4
+            for (std::size_t c = col; c < n; ++c) {
+                matrix[row][c] -= factor * matrix[col][c];
+            }
+        }
+    }
+
+    double det = det_sign;
+#pragma unroll 4
+    for (std::size_t i = 0; i < n; ++i) {
+        det *= matrix[i][i];
+    }
+
+    return det;
+}
+
+void BasisFunctions::calculateJacobiMatrix(
+    const std::vector<Point>& nodes, const std::vector<int>& node_indexes,
+    const Point& point, std::vector<std::vector<double>>& jacobi) {
+    double xi = 0.0;
+    double eta = 0.0;
+    double theta = 0.0;
+
+    calculateLocalCoordinates(point, nodes[node_indexes[0]],
+                              nodes[node_indexes[1]], nodes[node_indexes[2]],
+                              nodes[node_indexes[3]], nodes[node_indexes[4]],
+                              xi, eta, theta);
+
+    for (int i = 0; i < 3; ++i) {
+#pragma unroll 4
+        for (int j = 0; j < 3; ++j) {
+            jacobi[i][j] = 0.0;
+        }
+    }
+
+#pragma unroll 4
+    for (int a = 0; a < 5; ++a) {
+        std::vector<double> dpsi = getDerivativeLinearBasisFunctionForPyramide(
+            a, nodes, point, node_indexes);
+
+        jacobi[0][0] += nodes[node_indexes[a]].x * dpsi[0];
+        jacobi[0][1] += nodes[node_indexes[a]].x * dpsi[1];
+        jacobi[0][2] += nodes[node_indexes[a]].x * dpsi[2];
+
+        jacobi[1][0] += nodes[node_indexes[a]].y * dpsi[0];
+        jacobi[1][1] += nodes[node_indexes[a]].y * dpsi[1];
+        jacobi[1][2] += nodes[node_indexes[a]].y * dpsi[2];
+
+        jacobi[2][0] += nodes[node_indexes[a]].z * dpsi[0];
+        jacobi[2][1] += nodes[node_indexes[a]].z * dpsi[1];
+        jacobi[2][2] += nodes[node_indexes[a]].z * dpsi[2];
+    }
+}
 
 void BasisFunctions::calculateInvertedMatrix(
     const std::vector<std::vector<double>>& a,
@@ -127,6 +223,47 @@ void BasisFunctions::calculateLocalCoordinates(
         norm_of_vetice_vertex_minus_center;
 }
 
+void BasisFunctions::calculateDerivativeLocalCoordinates(
+    Point node_0, Point node_1, Point node_2, Point node_3, Point vertex,
+    std::vector<double>& d_ksi_parameter, std::vector<double>& d_eta_parameter,
+    std::vector<double>& d_tetta_parameter) {
+    Point edge_xi = {.x = node_1.x - node_0.x,
+                     .y = node_1.y - node_0.y,
+                     .z = node_1.z - node_0.z};
+
+    Point edge_eta = {.x = node_2.x - node_0.x,
+                      .y = node_2.y - node_0.y,
+                      .z = node_2.z - node_0.z};
+
+    Point center = {.x = (node_0.x + node_1.x + node_2.x + node_3.x) / 4.0,
+                    .y = (node_0.y + node_1.y + node_2.y + node_3.y) / 4.0,
+                    .z = (node_0.z + node_1.z + node_2.z + node_3.z) / 4.0};
+
+    Point edge_theta = {.x = vertex.x - center.x,
+                        .y = vertex.y - center.y,
+                        .z = vertex.z - center.z};
+
+    double norm_xi = (edge_xi.x * edge_xi.x) + (edge_xi.y * edge_xi.y) +
+                     (edge_xi.z * edge_xi.z);
+    double norm_eta = (edge_eta.x * edge_eta.x) + (edge_eta.y * edge_eta.y) +
+                      (edge_eta.z * edge_eta.z);
+    double norm_theta = (edge_theta.x * edge_theta.x) +
+                        (edge_theta.y * edge_theta.y) +
+                        (edge_theta.z * edge_theta.z);
+
+    d_ksi_parameter[0] = edge_xi.x / norm_xi;
+    d_ksi_parameter[1] = edge_xi.y / norm_xi;
+    d_ksi_parameter[2] = edge_xi.z / norm_xi;
+
+    d_eta_parameter[0] = edge_eta.x / norm_eta;
+    d_eta_parameter[1] = edge_eta.y / norm_eta;
+    d_eta_parameter[2] = edge_eta.z / norm_eta;
+
+    d_tetta_parameter[0] = edge_theta.x / norm_theta;
+    d_tetta_parameter[1] = edge_theta.y / norm_theta;
+    d_tetta_parameter[2] = edge_theta.z / norm_theta;
+}
+
 double BasisFunctions::getLinearBasisFunctionForCube(
     int basis_function_index, const std::vector<Point>& nodes, Point point,
     const std::vector<int>& node_indexes) {
@@ -199,6 +336,37 @@ double BasisFunctions::getLinearBasisFunctionForPyramide(
             return theta2;
         default:
             return 0.0;
+    }
+}
+
+std::vector<double> BasisFunctions::getDerivativeLinearBasisFunctionForPyramide(
+    int basis_function_index, const std::vector<Point>& nodes, Point point,
+    const std::vector<int>& node_indexes) {
+    double xi = 0.0;
+    double eta = 0.0;
+    double theta = 0.0;
+
+    calculateLocalCoordinates(point, nodes[node_indexes[0]],
+                              nodes[node_indexes[1]], nodes[node_indexes[2]],
+                              nodes[node_indexes[3]], nodes[node_indexes[4]],
+                              xi, eta, theta);
+
+    switch (basis_function_index) {
+        case 0:
+            return {-(1 - eta) * (1 - theta), -(1 - xi) * (1 - theta),
+                    -(1 - xi) * (1 - eta)};
+        case 1:
+            return {(1 - eta) * (1 - theta), -xi * (1 - theta),
+                    -xi * (1 - eta)};
+        case 2:
+            return {-eta * (1 - theta), (1 - xi) * (1 - theta),
+                    -(1 - xi) * eta};
+        case 3:
+            return {eta * (1 - theta), xi * (1 - theta), -xi * eta};
+        case 4:
+            return {0.0, 0.0, 1.0};
+        default:
+            return {0.0, 0.0, 0.0};
     }
 }
 
