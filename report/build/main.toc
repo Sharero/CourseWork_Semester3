@@ -1,0 +1,14 @@
+\babel@toc {russian}{}\relax 
+\contentsline {section}{Введение}{3}{Doc-Start}%
+\contentsline {section}{\numberline {1}Теоретическая часть}{4}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Эллиптическая краевая задача}{4}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Вариационная задача}{4}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Конечноэлементная дискретизация}{5}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Расчётная область}{6}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Базисные функции}{7}{subsection.1.5}%
+\contentsline {subsubsection}{\numberline {1.5.1}Линейные базисные функции на кубе}{7}{subsubsection.1.5.1}%
+\contentsline {subsubsection}{\numberline {1.5.2}Линейные базисные функции на пирамиде}{8}{subsubsection.1.5.2}%
+\contentsline {subsubsection}{\numberline {1.5.3}Линейные базисные функции на тетраэдре}{10}{subsubsection.1.5.3}%
+\contentsline {section}{\numberline {2}Тестирование}{11}{section.2}%
+\contentsline {section}{\numberline {3}Заключение}{12}{section.3}%
+\contentsline {section}{Приложение A. Текст программы}{13}{section.3}%

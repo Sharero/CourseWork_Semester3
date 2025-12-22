@@ -19,7 +19,11 @@ constexpr auto LOCAL_MATRICES_OUTPUT_FILE_NAME =
 constexpr auto RESULT_OUTPUT_FILE_NAME = std::to_array("./output/result.txt");
 
 int main() {
-    std::vector<Point> evaluation_points = {{0.5, 0.5, 0.5}, {0.1, 0.9, 0.2}};
+    std::vector<Point> evaluation_points = {{0.5, 0.5, 0.5},
+                                            {0.5, 0.5, 1.25},
+                                            {0.5, 0.5, 2},
+                                            {0, 0.5, 1.5},
+                                            {1, 0.5, 1.5}};
 
     FEM fem;
 

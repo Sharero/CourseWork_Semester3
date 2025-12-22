@@ -1,0 +1,195 @@
+\section{Теоретическая часть}
+\subsection{Эллиптическая краевая задача}
+Эллиптическая краевая задача для функции $u$ определяется дифференциальным уравнением:
+\begin{equation}
+	-\operatorname{div} \left(\lambda \operatorname{grad} u\right) + \gamma u= f,
+	\label{eq:1}
+\end{equation}
+где: \par
+$\lambda -$ коэффициент диффузии, \par
+$u -$ искомая функция, \par
+$f -$ функция правой части.
+\par
+Уравнение задано в некоторой области $\Omega$ с границей $S=S_1 \cup S_2 \cup S_3$, и краевыми условиями:
+\begin{equation}
+	\left. u \right|_{S_1} = u_g,
+	\label{eq:2}
+\end{equation}
+\begin{equation}
+	\left. \lambda \frac{\partial u}{\partial n} \right|_{S_2} = \theta,
+\end{equation}
+\begin{equation}
+	\left. \lambda \frac{\partial u}{\partial n} \right|_{S_3} + \beta \left(\left. u\right|_{S_3} - u_{\beta}\right) = 0,
+\end{equation}
+где: \par
+$\left. u \right|_{S_i} -$ значение искомой функции $u$ на границе $S_i$, \par
+$	\left. \frac{\partial u}{\partial n} \right|_{S_i} -$ значение на $S_i$ производной функции $u$ по направлению внешней нормали к поверхности $S_i$.
+\par
+В декартовой системе координат $\left\{ x,y,z \right\}$ дифференциальное уравнение (\ref{eq:1}) в трёхмерном случае выглядит так:
+\begin{equation}
+	-\frac{\partial}{\partial x} \left( \lambda \frac{\partial u}{\partial x} \right) -\frac{\partial}{\partial y} \left( \lambda \frac{\partial u}{\partial y} \right) -\frac{\partial}{\partial z} \left( \lambda \frac{\partial u}{\partial z} \right) + \gamma u = f.
+\end{equation}
+\subsection{Вариационная задача}
+Вариационную постановку будем строить методом Галеркина, который будет основан на получении слабой формы уравнения (\ref{eq:1}).
+\par
+Введем подпространство гильбертова пространства $H\left(\Omega\right)$ :	 $H_0\left(\Omega\right) = \left\{ \nu \in \Omega | \left. \nu \right|_{S_1} = 0\right\}$ со скалярным произведением $\left(u,\nu\right) = \int\limits_\Omega u\nu d\Omega$  и нормой $\lVert \sqrt{\left(u,u\right)} \rVert$.
+\par
+В данном случае, $\nu$ является пробной функцией, необходимой для преобразования дифференциального уравнения в интегральную форму, которую затем можно решить численными методами.
+\par
+Скалярно умножим (\ref{eq:1}) на пробную функцию $\nu$ и получим:
+\begin{equation}
+	\int\limits_{\Omega_k} -\operatorname{div} \left(\lambda \operatorname{grad} u\right) \nu d\Omega_k + \int\limits_{\Omega_k} \gamma u \nu d\Omega_k = \int\limits_{\Omega_k} f \nu d\Omega_k
+\end{equation}
+\par
+Применив формулу Грина и используя граничные условия, получаем вариационное уравнение:
+\begin{equation}
+	\int\limits_{\Omega_k} \lambda \operatorname{grad} u \operatorname{grad} \nu d \Omega_k + \int\limits_{\Omega_k} \gamma u \nu d\Omega_k = \int\limits_{\Omega_k} f \nu d\Omega_k
+	\label{eq:7}
+\end{equation}
+\subsection{Конечноэлементная дискретизация}
+В методе конечных элементов исходная область $\Omega$ разбивается на небольшие конечные элементы. В каждой точке конечного элемента используются базисные функции $\psi_i$. Таким образом искомую функцию $u$ и пробную функцию $\nu$ можно аппроксимировать как линейную комбинацию этих базисных функций:
+\begin{equation}
+	u^h = \sum_{i=1}^{n} q_i \psi_i,
+	\label{eq:8}
+\end{equation}
+\begin{equation}
+	\nu^h = \sum_{j=1}^{n} q_j \psi_j,
+	\label{eq:9}
+\end{equation}
+\par
+Подставляя (\ref{eq:8}) и (\ref{eq:9}) в (\ref{eq:7}), получаем систему линейных алгебраических уравнений вида $\left(G + M\right)q=b$:
+\begin{equation}
+	\sum_{i=1}^{n} \left( \int\limits_\Omega \lambda \operatorname{grad} \psi_i \operatorname{grad} \psi_j d\Omega + \int\limits_\Omega \gamma \psi_i \psi_j d\Omega \right) q_i = \int\limits_\Omega f \psi_i d\Omega,
+\end{equation}
+где:
+\par
+$G = \sum_{i=1}^{n} \int\limits_\Omega \lambda \operatorname{grad} \psi_i \operatorname{grad} \psi_j d\Omega -$ матрица жёсткости, \par
+$M =  \sum_{i=1}^{n}  \int\limits_\Omega \gamma \psi_i \psi_j d\Omega-$ матрица масс, \par
+$b = \int\limits_\Omega f \psi_i d\Omega-$ вектор правой части.
+\subsection{Расчётная область}
+В качестве расчётной области, представленной на рисунке \ref{fig:1}, будет использоваться куб с пирамидами на верхней грани, дополненной до второго куба тетраэдрами.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\textwidth]{./images/computational_field.png}
+	\caption{-- Расчетная область}
+	\label{fig:1}
+\end{figure}
+\par
+\hspace{-3em} Индексы узлов для конечных элементов:
+\par
+Куб: $\left\{0, 1, 2, 3, 4, 5, 6, 7\right\}$
+\par
+Пирамида: $\left\{4, 5, 6, 7, 8\right\}$
+\par
+Тетраэдр 1: $\left\{4, 9, 10, 8\right\}$
+\par
+Тетраэдр 2: $\left\{4, 10, 5, 8\right\}$
+\par
+Тетраэдр 3: $\left\{5, 10, 12, 8\right\}$
+\par
+Тетраэдр 4: $\left\{5, 12, 7, 8\right\}$
+\par
+Тетраэдр 5: $\left\{7, 12, 11, 8\right\}$
+\par
+Тетраэдр 6: $\left\{7, 11, 6, 8\right\}$
+\par
+Тетраэдр 7: $\left\{6, 11, 9, 8\right\}$
+\par
+Тетраэдр 8: $\left\{6, 9, 4, 8\right\}$
+\par
+Тетраэдр 9: $\left\{9, 10, 12, 8\right\}$
+\par
+Тетраэдр 10: $\left\{9, 12, 11, 8\right\}$
+\subsection{Базисные функции}
+\subsubsection{Линейные базисные функции на кубе}
+Трилинейные базисные функции на кубе зависят от координатных переменных линейным образом по каждой из этих переменных. Нумерация узлов на конечном элементе представлена на рисунке \ref{fig:2}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\textwidth]{./images/linear_cube_field.png}
+	\caption{-- Локальная нумерация узлов на кубе}
+	\label{fig:2}
+\end{figure}
+Введем одномерные линейные базисные функции равные 1 в себе и 0 в других узлах:
+\[ \phi_0 \left(x\right) = \frac{x_{p+1} - x}{h_x}, \]
+\[ \phi_1 \left(x\right) =   \frac{x - x_p}{h_x},\]
+где $h_x = x_{p+1} - x_p$. \par
+Тогда каждому узлу будет соответствовать одна базисная функция:
+\[ \psi_0 \left(x,y,z\right) = \phi_0 \left(x\right) \phi_0 \left(y\right) \phi_0 \left(z\right) \]
+\[ \psi_1 \left(x,y,z\right) = \phi_1 \left(x\right) \phi_0 \left(y\right) \phi_0 \left(z\right)\]
+\[ \psi_2 \left(x,y,z\right) = \phi_0 \left(x\right) \phi_1 \left(y\right) \phi_0 \left(z\right)\]
+\[ \psi_3 \left(x,y,z\right) = \phi_1 \left(x\right) \phi_1 \left(y\right) \phi_0 \left(z\right)\]
+\[ \psi_4 \left(x,y,z\right) = \phi_0 \left(x\right) \phi_0 \left(y\right) \phi_1 \left(z\right)\]
+\[ \psi_5 \left(x,y,z\right) = \phi_1 \left(x\right) \phi_0 \left(y\right) \phi_1 \left(z\right)\]
+\[ \psi_6 \left(x,y,z\right) = \phi_0 \left(x\right) \phi_1 \left(y\right) \phi_1 \left(z\right)\]
+\[ \psi_7 \left(x,y,z\right) = \phi_1 \left(x\right) \phi_1 \left(y\right) \phi_1 \left(z\right)\]
+\subsubsection{Линейные базисные функции на пирамиде}
+Трилинейные базисные функции на пирамиде зависят от координатных переменных линейным образом по каждой из этих переменных. Нумерация узлов на конечном элементе представлена на рисунке \ref{fig:3}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\textwidth]{./images/linear_pyramide_field.png}
+	\caption{-- Локальная нумерация узлов на пирамиде}
+	\label{fig:3}
+\end{figure}
+Введем одномерные линейные базисные функции равные 1 в себе и 0 в других узлах:
+\[ \phi_0 \left(\xi\right) = 1 - \xi \]
+\[ \phi_1 \left(\xi\right) = \xi \]
+Тогда каждому узлу будет соответствовать одна базисная функция:
+\[ \psi_0 \left(\xi,\eta,\theta\right) = \phi_0 \left(\xi\right) \phi_0 \left(\eta\right) \phi_0 \left(\theta\right) \]
+\[ \psi_1 \left(\xi,\eta,\theta\right) = \phi_1 \left(\xi\right) \phi_0 \left(\eta\right) \phi_0 \left(\theta\right)\]
+\[ \psi_2 \left(\xi,\eta,\theta\right) = \phi_0 \left(\xi\right) \phi_1 \left(\eta\right) \phi_0 \left(\theta\right)\]
+\[ \psi_3 \left(\xi,\eta,\theta\right) = \phi_1 \left(\xi\right) \phi_1 \left(\eta\right) \phi_0 \left(\theta\right)\]
+\[ \psi_4 \left(\xi,\eta,\theta\right) = \phi_1 \left(\theta\right) \]
+Для перехода от физических координат $\left\{ x,y,z \right\}$ к локальным координатам $\left\{ \xi,\eta,\theta \right\} \in \left[0,1\right]^3$ использовались следующие выражения:
+\[node_0 = \left\{ x_0,y_0,z_0 \right\} , node_1 = \left\{ x_1,y_1,z_1 \right\}, node_2 = \left\{ x_2,y_2,z_2 \right\}, \]
+\[node_3 = \left\{ x_3,y_3,z_3 \right\} , node_4 = \left\{ x_4,y_4,z_4 \right\}, \]
+\[node_c = \left\{ x_c,y_c,z_c \right\} = \left\{ \frac{x_0+x_1+x_2+x_3} {4}, \frac{y_0+y_1+y_2+y_3} {4}, \frac{z_0+z_1+z_2+z_3} {4} \right\} ,\]
+\begin{equation}
+	\xi = \frac{\left( x - x_0 \right)\left( x_1 - x_0 \right) + \left( y - y_0 \right)\left( y_1 - y_0 \right) + \left( z - z_0 \right)\left( z_1 - z_0 \right) }{\left( x_1-x_0 \right)^2 + \left( y_1-y_0 \right)^2 + \left( z_1-z_0 \right)^2},
+	\label{eq:11}
+\end{equation}
+\begin{equation}
+	\eta = \frac{\left( x - x_0 \right)\left( x_2 - x_0 \right) + \left( y - y_0 \right)\left( y_2 - y_0 \right) + \left( z - z_0 \right)\left( z_2 - z_0 \right) }{\left( x_2-x_0 \right)^2 + \left( y_2-y_0 \right)^2 + \left( z_2-z_0 \right)^2},
+	\label{eq:12}
+\end{equation}
+\begin{equation}
+	\theta  = \frac{\left( x - x_c \right)\left( x_4 - x_c \right) + \left( y - y_c \right)\left( y_4 - y_c \right) + \left( z - z_c \right)\left( z_4 - z_c \right) }{\left( x_4-x_c \right)^2 + \left( y_4-y_c \right)^2 + \left( z_4-z_c \right)^2},
+	\label{eq:13}
+\end{equation}
+где:
+\par
+$ node_0, node_1, node_2, node_3, node_4$ -- основные узлы пирамиды в локальной нумерации,
+\par
+$node_c$ -- центральный узел основания пирамиды.
+\subsubsection{Линейные базисные функции на тетраэдре}
+На тетраэдрах удобно ввести $L$-координаты, которые в линейном случае и будут базисными функциями. Нумерация узлов на конечном элементе представлена на рисунке \ref{fig:4}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\textwidth]{./images/linear_tetrahedron_field.png}
+	\caption{-- Локальная нумерация узлов на тетраэдре}
+	\label{fig:4}
+\end{figure}
+Полученные базисные функции:
+\[ \psi_0 \left(x, y, z\right) = L_0\left(x, y, z\right) = \alpha_0^0 + \alpha_1^0 x + \alpha_2^0 y + \alpha_3^0 z,\]
+\[ \psi_1 \left(x, y, z\right) = L_1\left(x, y, z\right)= \alpha_0^1 + \alpha_1^1 x + \alpha_2^1 y + \alpha_3^1 z,\]
+\[ \psi_2 \left(x, y, z\right) = L_2\left(x, y, z\right)= \alpha_0^2 + \alpha_1^2 x + \alpha_2^2 y + \alpha_3^2 z,\]
+\[ \psi_3 \left(x, y, z\right) = L_3\left(x, y, z\right)= \alpha_0^3 + \alpha_1^3 x + \alpha_2^3 y + \alpha_3^3 z,\]
+где:
+\[\alpha =
+	\begin{pmatrix}
+		\alpha_0^0 & \alpha_1^0 & \alpha_2^0 & \alpha_3^0 \\
+		\alpha_0^1 & \alpha_1^1 & \alpha_2^1 & \alpha_3^1 \\
+		\alpha_0^2 & \alpha_1^2 & \alpha_2^2 & \alpha_3^2 \\
+		\alpha_0^3 & \alpha_1^3 & \alpha_2^3 & \alpha_3^3 
+	\end{pmatrix}
+	=
+	\begin{pmatrix}
+		1 & 1 & 1 & 1 \\
+		x_0 & x_1 & x_2 & x_3 \\
+		y_0 & y_1 & y_2 & y_3 \\
+		z_0 & z_1 & z_2 & z_3
+	\end{pmatrix}^{-1},
+\]
+$
+	\left\{ x_0, x_1, x_2, x_3\right\}, \left\{ y_0, y_1, y_2, y_3\right\}, \left\{ z_0, z_1, z_2, z_3\right\}
+$
+-- координаты вершин тетраэдра.

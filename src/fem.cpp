@@ -36,20 +36,22 @@ int FEM::calculateGamma(int i) {
 }
 
 double FEM::calculateU(Point point) {
-    return 1 + (point.x * 0);
+    // return 1 + (point.x * 0);
     // return point.x;
     // return point.x + point.y;
-    // return point.x + point.y + point.z;
+    return (point.x * point.x) + (point.y * point.y) + (point.z * point.z);
     // return point.x * point.x;
 }
 
 double FEM::calculateF(Point point) {
-    return 0 + (point.x * 0);
+    // return 0 + (point.x * 0);
     // return 1 + (point.x * 0);
     // return point.x + (point.x * 0);
     // return point.x + point.y;
     // return point.x + point.y + point.z;
     // return point.x * point.x;
+    return -6.0 + (point.x * point.x) + (point.y * point.y) +
+           (point.z * point.z);
 }
 
 void FEM::generateGrid() {
@@ -1272,44 +1274,79 @@ void FEM::printResultInfoToFile(const char* file_name,
     result_output_file << std::fixed << std::setprecision(6);
 
     result_output_file << "# Nodes\n";
-    result_output_file
-        << "# ------------------------------------------------------------\n";
+    result_output_file << "# "
+                          "----------------------------------------------------"
+                          "----------------------\n";
     result_output_file << "# ID" << std::setw(14) << "X" << std::setw(14) << "Y"
-                       << std::setw(14) << "Z" << std::setw(14) << "U\n";
-    result_output_file
-        << "# ------------------------------------------------------------\n";
+                       << std::setw(14) << "Z" << std::setw(14) << "U"
+                       << std::setw(14) << "U true\n";
+    result_output_file << "# "
+                          "----------------------------------------------------"
+                          "----------------------\n";
 
 #pragma unroll 4
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         result_output_file << std::setw(4) << i << std::setw(14) << nodes[i].x
                            << std::setw(14) << nodes[i].y << std::setw(14)
                            << nodes[i].z << std::setw(14) << solution[i]
-                           << '\n';
+                           << std::setw(14) << calculateU(nodes[i]) << '\n';
     }
 
     result_output_file << "\n\n# Evaluation points\n";
-    result_output_file
-        << "# ------------------------------------------------------------\n";
+    result_output_file << "# "
+                          "----------------------------------------------------"
+                          "----------------------\n";
     result_output_file << "# ID" << std::setw(14) << "X" << std::setw(14) << "Y"
-                       << std::setw(14) << "Z" << std::setw(14) << "U\n";
-    result_output_file
-        << "# ------------------------------------------------------------\n";
+                       << std::setw(14) << "Z" << std::setw(14) << "U"
+                       << std::setw(14) << "U true\n";
+    ;
+    result_output_file << "# "
+                          "----------------------------------------------------"
+                          "----------------------\n";
+
+    double value = 0.0;
+    Point p = evaluation_points[0];
+#pragma unroll 4
+    for (int j = 0; j < finite_elements[0].size(); j++) {
+        value += solution[j] * BasisFunctions::getLinearBasisFunctionForCube(
+                                   j, nodes, p, finite_elements[0]);
+    }
+
+    result_output_file << std::setw(4) << 0 << std::setw(14) << p.x
+                       << std::setw(14) << p.y << std::setw(14) << p.z
+                       << std::setw(14) << value << std::setw(14)
+                       << calculateU(p) << '\n';
+
+    value = 0.0;
+    p = evaluation_points[1];
+#pragma unroll 4
+    for (int j = 0; j < finite_elements[1].size(); j++) {
+        value +=
+            solution[j + 8] * BasisFunctions::getLinearBasisFunctionForPyramide(
+                              j, nodes, p, finite_elements[1]);
+    }
+
+    result_output_file << std::setw(4) << 1 << std::setw(14) << p.x
+                       << std::setw(14) << p.y << std::setw(14) << p.z
+                       << std::setw(14) << value << std::setw(14)
+                       << calculateU(p) << '\n';
 
 #pragma unroll 4
-    for (std::size_t i = 0; i < evaluation_points.size(); ++i) {
+    for (std::size_t i = 2; i < evaluation_points.size(); ++i) {
         const Point& p = evaluation_points[i];
         double value = 0.0;
 
 #pragma unroll 4
-        for (int j = 0; j < finite_elements[0].size(); j++) {
-            value +=
-                solution[j] * BasisFunctions::getLinearBasisFunctionForCube(
-                                  j, nodes, p, finite_elements[0]);
+        for (int j = 0; j < finite_elements[i].size(); j++) {
+            value += solution[j] *
+                     BasisFunctions::getLinearBasisFunctionForTetrahedron(
+                         j, nodes, p, finite_elements[i]);
         }
 
         result_output_file << std::setw(4) << i << std::setw(14) << p.x
                            << std::setw(14) << p.y << std::setw(14) << p.z
-                           << std::setw(14) << value << '\n';
+                           << std::setw(14) << value << std::setw(14)
+                           << calculateU(p) << '\n';
     }
 
     result_output_file.close();
